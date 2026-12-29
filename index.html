@@ -86,7 +86,15 @@ label{font-weight:bold}
 </div>
 </div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+  const SUPABASE_URL = "https://jaypmzgiwmqmasuflynb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_XZvDU7rmX-MVoMksAm-Z5A_MTYynpcW";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 const answers = [
 [/price|cost|how much/i,"Prices depend on the service. Please tell us which service you want and staff can confirm the price."],
 [/hour|open|close|time/i,"Please check the business's latest opening hours before visiting."],
@@ -113,22 +121,65 @@ input.value="";
 document.getElementById("question").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
 function getRequests(){return JSON.parse(localStorage.getItem("socialflowRequests")||"[]")}
 function saveRequests(items){localStorage.setItem("socialflowRequests",JSON.stringify(items))}
-document.getElementById("booking").addEventListener("submit",e=>{
-e.preventDefault();
-const items=getRequests();
-items.push({
-id:Date.now(),
-name:document.getElementById("name").value,
-phone:document.getElementById("phone").value,
-service:document.getElementById("service").value,
-date:document.getElementById("date").value,
-time:document.getElementById("time").value,
-status:"Awaiting confirmation"
+
+document.getElementById("booking").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const result = document.getElementById("result");
+  result.textContent = "Sending your request...";
+
+  const booking = {
+    customer_name: document.getElementById("name").value.trim(),
+    phone: document.getElementById("phone").value.trim(),
+    service: document.getElementById("service").value,
+    booking_date: document.getElementById("date").value,
+    booking_time: document.getElementById("time").value,
+    status: "Awaiting confirmation"
+  };
+
+  const { error } = await supabaseClient
+    .from("bookings")
+    .insert([booking]);
+
+  if (error) {
+    result.textContent = "Sorry, your request could not be sent.";
+    console.error(error);
+    return;
+  }
+
+  result.textContent = "Request received! Staff will contact you to confirm.";
+  e.target.reset();
 });
-saveRequests(items);
-document.getElementById("result").textContent="Your request has been saved in this demo. Staff still need to confirm it.";
-e.target.reset();
+
+document.getElementById("booking").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const result = document.getElementById("result");
+  result.textContent = "Sending your request...";
+
+  const booking = {
+    customer_name: document.getElementById("name").value.trim(),
+    phone: document.getElementById("phone").value.trim(),
+    service: document.getElementById("service").value,
+    booking_date: document.getElementById("date").value,
+    booking_time: document.getElementById("time").value,
+    status: "Awaiting confirmation"
+  };
+
+  const { error } = await supabaseClient
+    .from("bookings")
+    .insert([booking]);
+
+  if (error) {
+    result.textContent = "Sorry, your request could not be sent.";
+    console.error(error);
+    return;
+  }
+
+  result.textContent = "Request received! Staff will contact you to confirm.";
+  e.target.reset();
 });
+
 function showDashboard(){
 document.getElementById("dashboard").classList.remove("hidden");
 const box=document.getElementById("requests");
