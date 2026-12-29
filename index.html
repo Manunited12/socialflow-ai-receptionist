@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOCIALFLOW AI Receptionist</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#172033}
+header{background:#101827;color:white;padding:25px;text-align:center}
+header h1{margin:0;color:#62e6bd}
+header p{margin-bottom:0;color:#d2d9e6}
+main{max-width:850px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 15px #0000000c}
+h2{margin-top:0}
+button{background:#087f68;color:white;border:0;padding:12px 17px;border-radius:8px;cursor:pointer;font-weight:bold}
+button:hover{opacity:.85}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ccd3df;border-radius:8px;font:inherit}
+label{font-weight:bold}
+#chat{height:220px;overflow:auto;background:#f5f7fa;padding:12px;border-radius:9px;margin-bottom:12px}
+.msg{padding:10px;margin:7px 0;border-radius:9px;background:#e4f5ef}
+.user{background:#e8edfa;text-align:right}
+.small{font-size:13px;color:#657087}
+.hidden{display:none}
+.request{padding:12px;border:1px solid #ddd;border-radius:8px;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>SOCIALFLOW</h1>
+<p>Your AI receptionist demonstration</p>
+</header>
+<main>
+<div class="card">
+<h2>Welcome to Messy Barbers Demo</h2>
+<p>Ask us a question or request an appointment. This is a demonstration, not the real business booking system.</p>
+</div>
+
+<div class="card">
+<h2>💬 Customer assistant</h2>
+<div id="chat">
+<div class="msg">Hello! I'm the SOCIALFLOW receptionist. How can I help?</div>
+</div>
+<input id="question" placeholder="Ask about prices, hours, location or booking">
+<button onclick="ask()">Send message</button>
+</div>
+
+<div class="card">
+<h2>📅 Request an appointment</h2>
+<p class="small">Requests are not confirmed until staff approve them.</p>
+<form id="booking">
+<label>Your name</label>
+<input id="name" required placeholder="Your full name">
+<label>Phone number</label>
+<input id="phone" required placeholder="Your phone number">
+<label>Service</label>
+<select id="service">
+<option>Haircut</option><option>Skin fade</option>
+<option>Beard trim</option><option>Haircut and beard</option>
+</select>
+<label>Preferred date</label>
+<input id="date" type="date" required>
+<label>Preferred time</label>
+<select id="time"><option>Morning</option><option>Afternoon</option><option>Evening</option></select>
+<button type="submit">Send appointment request</button>
+</form>
+<p id="result"></p>
+</div>
+
+<div class="card">
+<h2>📱 WhatsApp demonstration</h2>
+<p>Customers can use WhatsApp to contact the business and ask about appointments.</p>
+<a id="whatsapp" href="https://wa.me/?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20an%20appointment." target="_blank">
+<button type="button">Open WhatsApp</button></a>
+<p class="small">Demo link only. Later, replace this with the business's WhatsApp number.</p>
+</div>
+
+<div class="card">
+<h2>🔐 Staff booking dashboard</h2>
+<p class="small">Demo dashboard. Requests are saved in this browser only.</p>
+<button onclick="showDashboard()">View staff dashboard</button>
+<div id="dashboard" class="hidden">
+<h3>Appointment requests</h3>
+<div id="requests"></div>
+</div>
+</div>
+</main>
+<script>
+const answers = [
+[/price|cost|how much/i,"Prices depend on the service. Please tell us which service you want and staff can confirm the price."],
+[/hour|open|close|time/i,"Please check the business's latest opening hours before visiting."],
+[/where|location|address/i,"We are using a demonstration business. Replace this answer with the real shop address."],
+[/book|appointment/i,"You can request an appointment using the form below. Staff will contact you to confirm."],
+[/hello|hi|hey/i,"Hello! How can I help you today?"]
+];
+function addMessage(text,who){
+const div=document.createElement("div");
+div.className="msg "+(who==="user"?"user":"");
+div.textContent=text;
+document.getElementById("chat").appendChild(div);
+document.getElementById("chat").scrollTop=99999;
+}
+function ask(){
+const input=document.getElementById("question");
+const q=input.value.trim();
+if(!q)return;
+addMessage(q,"user");
+const match=answers.find(a=>a[0].test(q));
+addMessage(match?match[1]:"I'm not sure about that. Please leave your details in the appointment form and staff will help you.");
+input.value="";
+}
+document.getElementById("question").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
+function getRequests(){return JSON.parse(localStorage.getItem("socialflowRequests")||"[]")}
+function saveRequests(items){localStorage.setItem("socialflowRequests",JSON.stringify(items))}
+document.getElementById("booking").addEventListener("submit",e=>{
+e.preventDefault();
+const items=getRequests();
+items.push({
+id:Date.now(),
+name:document.getElementById("name").value,
+phone:document.getElementById("phone").value,
+service:document.getElementById("service").value,
+date:document.getElementById("date").value,
+time:document.getElementById("time").value,
+status:"Awaiting confirmation"
+});
+saveRequests(items);
+document.getElementById("result").textContent="Your request has been saved in this demo. Staff still need to confirm it.";
+e.target.reset();
+});
+function showDashboard(){
+document.getElementById("dashboard").classList.remove("hidden");
+const box=document.getElementById("requests");
+const items=getRequests();
+box.innerHTML="";
+if(!items.length){box.textContent="No requests yet. Submit a test appointment above.";return;}
+items.forEach(item=>{
+const div=document.createElement("div");
+div.className="request";
+const info=document.createElement("p");
+info.textContent=item.name+" — "+item.service+" — "+item.date+" — "+item.time+" — "+item.phone+" — "+item.status;
+div.appendChild(info);
+if(item.status!=="Confirmed"){
+const btn=document.createElement("button");
+btn.textContent="Mark confirmed";
+btn.onclick=()=>{
+const updated=getRequests();
+const found=updated.find(x=>x.id===item.id);
+if(found)found.status="Confirmed";
+saveRequests(updated);
+showDashboard();
+};
+div.appendChild(btn);
+}
+box.appendChild(div);
+});
+}
+</script>
+</body>
+</html>
